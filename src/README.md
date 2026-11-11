@@ -1,1 +1,0 @@
-Final Project for AA228/CS238(Decision making under uncertainty): Belief Propagation for Decoding Quantum Codes
