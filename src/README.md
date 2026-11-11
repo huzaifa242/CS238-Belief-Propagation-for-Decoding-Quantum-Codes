@@ -1,1 +1,1 @@
-Final Project for AA228/CS238
+Final Project for AA228/CS238: Belief Propagation for Decoding Quantum Codes
