@@ -1,9 +1,10 @@
 """Interface to Query Quantum System"""
 
-
-from models import Params, SteaneCode
-from typing import Sequence
 import numpy as np
+from models.params import Params
+from models.steancode import SteaneCode
+from typing import Sequence
+
 
 class QuantumClient:
   """Hardware-realistic handle passed to decoders.
@@ -22,7 +23,7 @@ class QuantumClient:
     return self.__mem.code
 
   @property
-  def params(self) -> SimParams:
+  def params(self) -> Params:
     return self.__mem.params
 
   @property
@@ -57,7 +58,7 @@ class OracleClient(QuantumClient):
 
   __slots__ = ('__oracle_mem',)
 
-  def __init__(self, memory: QuantumMemory) -> None:
+  def __init__(self, memory: "QuantumMemory") -> None:
     super().__init__(memory)
     self.__oracle_mem = memory
 

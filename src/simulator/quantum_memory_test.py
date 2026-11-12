@@ -2,8 +2,9 @@
 
 import unittest
 import numpy as np
-import QuantumMemory
-from models import Params, SteaneCode
+from simulator.quantum_memory import QuantumMemory
+from models.params import Params
+from models.steancode import SteaneCode
 
 
 class TestQuantumSimulator(unittest.TestCase):

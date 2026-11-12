@@ -1,13 +1,15 @@
 """Unified isolated quantum memory state machine with real-time clock."""
 
-from clients import BaseDecoder, OracleClient, QuantumClient
-from contextlib import contextmanager
-from models import CycleLog, EpisodeResult, Params, SteaneCode
-from typing import Iterator, Sequence
 import threading
 import time
 import numpy as np
-
+from clients.base_decoder import BaseDecoder
+from clients.quantum_client import OracleClient, QuantumClient
+from contextlib import contextmanager
+from models.episode_result import CycleLog, EpisodeResult
+from models.params import Params
+from models.steancode import SteaneCode
+from typing import Iterator, Sequence
 
 
 class QuantumMemory:
@@ -150,7 +152,7 @@ class QuantumMemory:
   @contextmanager
   def realtime(
       self, tick_ms: float = 15.0, *, bounded: bool = True
-  ) -> Iterator[QuantumMemory]:
+  ) -> Iterator["QuantumMemory"]:
     """Runs `tick()` autonomously every `tick_ms` ms on a daemon thread."""
     if tick_ms <= 0.0:
       raise ValueError('tick_ms must be > 0.')
@@ -281,7 +283,7 @@ class QuantumMemory:
 
 def run_episode(
     params: Params,
-    decoder: Decoder | None = None,
+    decoder: BaseDecoder | None = None,
     *,
     tick_ms: float | None = None,
     use_oracle: bool = False,
