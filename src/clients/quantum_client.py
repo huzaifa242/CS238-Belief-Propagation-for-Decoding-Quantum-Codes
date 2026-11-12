@@ -1,7 +1,7 @@
 """Interface to Query Quantum System"""
 
 
-from model import Params, SteaneCode
+from models import Params, SteaneCode
 from typing import Sequence
 import numpy as np
 
@@ -14,7 +14,7 @@ class QuantumClient:
 
   __slots__ = ('__mem',)
 
-  def __init__(self, memory: QuantumMemory) -> None:
+  def __init__(self, memory: "QuantumMemory") -> None:
     self.__mem = memory
 
   @property
