@@ -10,7 +10,8 @@ from src.clients.quantum_client import OracleClient, QuantumClient
 from src.decoders.oracle_ml import OracleMLDecoder
 from src.models.params import Params
 from src.models.steancode import SteaneCode
-from src.simulator.quantum_memory import QuantumMemory, run_episode
+from src.simulator.quantum_memory import QuantumMemory
+from src.simulator.runner import run_episode
 
 ALL_SYNDROMES = [np.array(s, dtype=np.int8) for s in itertools.product([0, 1], repeat=3)]
 
@@ -39,7 +40,7 @@ def _client(probs: list[float]) -> _FixedProbsClient:
 
 class TestOracleMLDecoder(unittest.TestCase):
     def test_requires_an_oracle_client(self) -> None:
-        plain_client = QuantumMemory(Params(seed=0)).client()
+        plain_client = QuantumClient(QuantumMemory(Params(seed=0)))
         with self.assertRaises(TypeError):
             OracleMLDecoder().decode(np.zeros(3, dtype=np.int8), plain_client)
 
