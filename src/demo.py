@@ -1,7 +1,7 @@
 """Minimal demonstration (real-time & fast batch modes).
 
 Run from project directory:
-    python3 -m demo
+    python3 -m src.demo
 """
 
 import time
@@ -11,7 +11,7 @@ import numpy as np
 from src.clients.base_decoder import BaseDecoder
 from src.clients.quantum_client import QuantumClient
 from src.models.params import Params
-from src.simulator.quantum_memory import run_episode
+from src.simulator.runner import run_episode
 
 
 class SingleBitLookupDecoder(BaseDecoder):
@@ -41,10 +41,7 @@ def main() -> None:
     )
 
     # 1. Autonomous real-time background clock with NO decoder attached
-    print(
-        "=== 1. Isolated Real-Time Hardware (15 ms background clock, no"
-        " decoder) ==="
-    )
+    print("=== 1. Isolated Real-Time Hardware (15 ms background clock, no decoder) ===")
     unattended = run_episode(params, decoder=None, tick_ms=15.0)
     print(
         f"{'Cycle':>5} | {'ms':>6} | {'Regimes':>7} | {'Zap':>7} | {'e_end':>7} |"
@@ -59,9 +56,7 @@ def main() -> None:
         )
 
     # 2. Fast vs. Slow decoder against a 10 ms real-time clock
-    print(
-        "\n=== 2. Real-Time Latency Check (10 ms clock, 25 cycles x 5 runs) ==="
-    )
+    print("\n=== 2. Real-Time Latency Check (10 ms clock, 25 cycles x 5 runs) ===")
     rt_fast = [
         run_episode(
             Params(p_low=0.005, init_high_prob=0.35, horizon=25, seed=100 + k),
@@ -94,9 +89,7 @@ def main() -> None:
     # 3. Same decoder running in fast deterministic mode (no sleep overhead)
     t0 = time.perf_counter()
     batch = [
-        run_episode(
-            Params(horizon=100, seed=k), SingleBitLookupDecoder(), tick_ms=None
-        )
+        run_episode(Params(horizon=100, seed=k), SingleBitLookupDecoder(), tick_ms=None)
         for k in range(200)
     ]
     dt_ms = (time.perf_counter() - t0) * 1000.0

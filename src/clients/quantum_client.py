@@ -18,7 +18,7 @@ class QuantumClient:
 
     __slots__ = ("__mem",)
 
-    def __init__(self, memory: "QuantumMemory") -> None:
+    def __init__(self, memory: QuantumMemory) -> None:
         self.__mem = memory
 
     @property
@@ -61,7 +61,7 @@ class OracleClient(QuantumClient):
 
     __slots__ = ("__oracle_mem",)
 
-    def __init__(self, memory: "QuantumMemory") -> None:
+    def __init__(self, memory: QuantumMemory) -> None:
         super().__init__(memory)
         self.__oracle_mem = memory
 

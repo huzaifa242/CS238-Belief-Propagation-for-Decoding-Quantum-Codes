@@ -4,6 +4,7 @@ import unittest
 
 import numpy as np
 
+from src.clients.quantum_client import OracleClient, QuantumClient
 from src.models.params import Params
 from src.models.steancode import SteaneCode
 from src.simulator.quantum_memory import QuantumMemory
@@ -26,7 +27,7 @@ class TestQuantumSimulator(unittest.TestCase):
 
     def test_client_hides_internal_state_and_returns_copies(self) -> None:
         mem = QuantumMemory(Params(seed=5))
-        client = mem.client()
+        client = QuantumClient(mem)
 
         self.assertFalse(hasattr(client, "__dict__"))
         for hidden in ("_e", "_theta", "_failed", "true_flip_probs"):
@@ -37,7 +38,7 @@ class TestQuantumSimulator(unittest.TestCase):
         _, syn2 = client.measure()
         self.assertFalse(np.array_equal(syn, syn2))
 
-        oracle = mem.oracle_client()
+        oracle = OracleClient(mem)
         self.assertEqual(oracle.true_flip_probs().shape, (7,))
 
     def test_pomdp_transitions_stabilizer_vs_logical_flip(self) -> None:
@@ -52,7 +53,7 @@ class TestQuantumSimulator(unittest.TestCase):
             seed=1,
         )
         mem = QuantumMemory(params)
-        client = mem.client()
+        client = QuantumClient(mem)
 
         # Cycle 1: 4-bit stabilizer -> harmless, +2.0 reward
         client.correct([1, 0, 1, 0, 1, 0, 1])

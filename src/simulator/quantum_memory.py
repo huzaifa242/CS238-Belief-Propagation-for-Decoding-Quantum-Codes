@@ -7,8 +7,6 @@ import time
 
 import numpy as np
 
-from src.clients.base_decoder import BaseDecoder
-from src.clients.quantum_client import OracleClient, QuantumClient
 from src.models.episode_result import CycleLog, EpisodeResult
 from src.models.params import Params
 from src.models.steancode import SteaneCode
@@ -23,9 +21,7 @@ class QuantumMemory:
         on a background wall-clock timer thread while decoders act concurrently.
     """
 
-    def __init__(
-        self, params: Params | None = None, code: SteaneCode | None = None
-    ) -> None:
+    def __init__(self, params: Params | None = None, code: SteaneCode | None = None) -> None:
         self.params: Params = params or Params()
         self.code: SteaneCode = code if code is not None else SteaneCode()
 
@@ -69,9 +65,7 @@ class QuantumMemory:
             self._syndrome_hist = []
             self._logs = []
 
-            self._theta = (
-                self._rng.random(n) < self.params.init_high_prob
-            ).astype(np.int8)
+            self._theta = (self._rng.random(n) < self.params.init_high_prob).astype(np.int8)
             self._start_perf = time.perf_counter()
             self._cycle = 1
             self._open_cycle_locked()
@@ -82,9 +76,7 @@ class QuantumMemory:
 
     def _open_cycle_locked(self) -> None:
         n = self.code.num_qubits
-        self._delta_e = (
-            self._rng.random(n) < self._flip_probs_locked()
-        ).astype(np.int8)
+        self._delta_e = (self._rng.random(n) < self._flip_probs_locked()).astype(np.int8)
         self._e = (self._e ^ self._delta_e).astype(np.int8)
         self._e_start = self._e.copy()
         self._syndrome = self.code.syndrome(self._e)
@@ -111,16 +103,13 @@ class QuantumMemory:
                 self._e = (self._e ^ self.code.L).astype(np.int8)
 
             reward = (self.params.r_survive if not failed_next else 0.0) - (
-                self.params.c_logical
-                if (not self._failed and failed_next)
-                else 0.0
+                self.params.c_logical if (not self._failed and failed_next) else 0.0
             )
 
             self._logs.append(
                 CycleLog(
                     cycle=self._cycle,
-                    elapsed_ms=(time.perf_counter() - self._start_perf)
-                    * 1000.0,
+                    elapsed_ms=(time.perf_counter() - self._start_perf) * 1000.0,
                     theta=self._theta.copy(),
                     delta_e=self._delta_e.copy(),
                     e_start=self._e_start.copy(),
@@ -141,9 +130,9 @@ class QuantumMemory:
                 self._cond.notify_all()
                 return False
 
-            switches = (
-                self._rng.random(self.code.num_qubits) < self.params.q_switch
-            ).astype(np.int8)
+            switches = (self._rng.random(self.code.num_qubits) < self.params.q_switch).astype(
+                np.int8
+            )
             self._theta = (self._theta ^ switches).astype(np.int8)
             self._cycle += 1
             self._open_cycle_locked()
@@ -155,9 +144,7 @@ class QuantumMemory:
     # -------------------------------------------------------------------------
 
     @contextmanager
-    def realtime(
-        self, tick_ms: float = 15.0, *, bounded: bool = True
-    ) -> Iterator["QuantumMemory"]:
+    def realtime(self, tick_ms: float = 15.0, *, bounded: bool = True) -> Iterator["QuantumMemory"]:
         """Runs `tick()` autonomously every `tick_ms` ms on a daemon thread."""
         if tick_ms <= 0.0:
             raise ValueError("tick_ms must be > 0.")
@@ -175,9 +162,7 @@ class QuantumMemory:
                     break
                 step += 1
 
-        thread = threading.Thread(
-            target=_clock_loop, name="QuantumMemoryClock", daemon=True
-        )
+        thread = threading.Thread(target=_clock_loop, name="QuantumMemoryClock", daemon=True)
         thread.start()
         try:
             yield self
@@ -190,30 +175,18 @@ class QuantumMemory:
 
     def wait_until_done(self, timeout_s: float | None = None) -> bool:
         """Blocks until `horizon` cycles finish in real-time mode."""
-        deadline = (
-            None if timeout_s is None else time.perf_counter() + timeout_s
-        )
+        deadline = None if timeout_s is None else time.perf_counter() + timeout_s
         with self._lock:
             while self._active:
-                rem = (
-                    None
-                    if deadline is None
-                    else max(0.0, deadline - time.perf_counter())
-                )
+                rem = None if deadline is None else max(0.0, deadline - time.perf_counter())
                 if rem is not None and rem <= 0.0:
                     return False
                 self._cond.wait(timeout=rem)
             return True
 
     # -------------------------------------------------------------------------
-    # Client Accessors & Internal Hooks
+    # Internal Hooks
     # -------------------------------------------------------------------------
-
-    def client(self) -> QuantumClient:
-        return QuantumClient(self)
-
-    def oracle_client(self) -> OracleClient:
-        return OracleClient(self)
 
     @property
     def current_cycle(self) -> int:
@@ -232,16 +205,10 @@ class QuantumMemory:
     def _wait_next_cycle(
         self, after_cycle: int, timeout_s: float | None = None
     ) -> tuple[int, np.ndarray] | None:
-        deadline = (
-            None if timeout_s is None else time.perf_counter() + timeout_s
-        )
+        deadline = None if timeout_s is None else time.perf_counter() + timeout_s
         with self._lock:
             while self._active and self._cycle <= after_cycle:
-                rem = (
-                    None
-                    if deadline is None
-                    else max(0.0, deadline - time.perf_counter())
-                )
+                rem = None if deadline is None else max(0.0, deadline - time.perf_counter())
                 if rem is not None and rem <= 0.0:
                     return None
                 self._cond.wait(timeout=rem)
@@ -261,9 +228,7 @@ class QuantumMemory:
         n = self.code.num_qubits
         act = np.asarray(action, dtype=np.int8)
         if act.shape != (n,) or np.any((act != 0) & (act != 1)):
-            raise ValueError(
-                f"Expected binary action of shape ({n},), got {act}."
-            )
+            raise ValueError(f"Expected binary action of shape ({n},), got {act}.")
         with self._lock:
             if not self._active:
                 return -1
@@ -278,12 +243,8 @@ class QuantumMemory:
         with self._lock:
             logs = tuple(self._logs)
         horizon = len(logs)
-        lifetime = next(
-            (lg.cycle - 1 for lg in logs if lg.logical_failed), horizon
-        )
-        readout_lifetime = next(
-            (lg.cycle - 1 for lg in logs if lg.corrupted), horizon
-        )
+        lifetime = next((lg.cycle - 1 for lg in logs if lg.logical_failed), horizon)
+        readout_lifetime = next((lg.cycle - 1 for lg in logs if lg.corrupted), horizon)
         return EpisodeResult(
             lifetime=lifetime,
             readout_lifetime=readout_lifetime,
@@ -292,49 +253,3 @@ class QuantumMemory:
             late_actions=late_actions,
             logs=logs,
         )
-
-
-def run_episode(
-    params: Params,
-    decoder: BaseDecoder | None = None,
-    *,
-    tick_ms: float | None = None,
-    use_oracle: bool = False,
-) -> EpisodeResult:
-    """Runs a full horizon-T episode in either fast mode (`tick_ms=None`)
-
-    or real-time background-clock mode (`tick_ms > 0`).
-    """
-    mem = QuantumMemory(params)
-    client = mem.oracle_client() if use_oracle else mem.client()
-    late_actions = 0
-
-    if tick_ms is None:
-        if decoder is not None:
-            decoder.reset(client)
-        while mem.is_active:
-            if decoder is not None:
-                _, syn = client.measure()
-                client.correct(decoder.decode(syn, client))
-            mem.tick(bounded=True)
-    else:
-        with mem.realtime(tick_ms=tick_ms, bounded=True):
-            if decoder is None:
-                mem.wait_until_done()
-            else:
-                decoder.reset(client)
-                last = 0
-                while client.is_active:
-                    nxt = client.wait_next_cycle(
-                        after_cycle=last, timeout_s=(tick_ms / 1000.0) * 5.0
-                    )
-                    if nxt is None:
-                        break
-                    measured_cycle, syn = nxt
-                    last = measured_cycle
-                    landed = client.correct(decoder.decode(syn, client))
-                    if landed > measured_cycle:
-                        late_actions += 1
-                mem.wait_until_done()
-
-    return mem.result(late_actions=late_actions)
