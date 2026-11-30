@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "quantum-sim"
 version = "0.1.0"
 description = "AA228/CS238: Belief Propagation for Decoding Quantum Codes"
-readme = "README.md"
+readme = "README"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
@@ -20,7 +20,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["quantum_bp_sim*"]
+include = ["src*"]
 
 [tool.ruff]
 line-length = 100
@@ -48,6 +48,6 @@ indent-style = "space"
 line-ending = "lf"
 
 [tool.pyright]
-include = ["quantum_sim"]
+include = ["src"]
 pythonVersion = "3.10"
 typeCheckingMode = "standard"
