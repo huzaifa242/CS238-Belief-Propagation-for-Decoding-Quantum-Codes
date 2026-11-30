@@ -68,7 +68,10 @@ class TestExactSteanePOMDPDecoder(unittest.TestCase):
             horizon=200,
         )
         pomdp_life = np.mean(
-            [run_episode(Params(**cfg, seed=k), ExactSteanePOMDPDecoder()).lifetime for k in range(50)]
+            [
+                run_episode(Params(**cfg, seed=k), ExactSteanePOMDPDecoder()).lifetime
+                for k in range(50)
+            ]
         )
         bp_life = np.mean(
             [run_episode(Params(**cfg, seed=k), BPDecoder()).lifetime for k in range(50)]

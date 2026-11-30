@@ -1,1 +1,47 @@
-Final Project for AA228/CS238: Belief Propagation for Decoding Quantum Codes
+# AA228/CS238 Final Project: Belief Propagation for Decoding Quantum Codes
+
+Isolated Steane `[[7,1,3]]` quantum memory POMDP simulator, belief-propagation decoders,
+exact belief-space baseline, and reproducible experimentation suite.
+
+## Setup
+
+```bash
+pip install -e ".[dev]"
+```
+
+## Run All Unit Tests
+
+```bash
+python3 -m unittest discover -s ./src -t . -p "*_test.py" -v
+```
+
+## Quick Side-by-Side Demo
+
+```bash
+python3 -m src.demo
+```
+
+## Run Experiments (Experiments 1-5)
+
+```bash
+# Fast smoke check (~30 episodes per setting)
+python3 -m src.experiments.run_benchmarks --quick --out results
+
+# Full paper-quality run (e.g., 1,000 paired seeds per setting)
+python3 -m src.experiments.run_benchmarks --episodes 1000 --out results
+
+# Run a specific subset of experiments
+python3 -m src.experiments.run_benchmarks --only exp1 exp3 --episodes 500 --out results
+```
+
+## Generate Paper Figures (PDF + PNG)
+
+```bash
+python3 -m src.experiments.plot_results --in results --out figures
+```
+
+## Code Quality (Ruff + Pyright)
+
+```bash
+ruff check --fix . && ruff format . && pyright
+```

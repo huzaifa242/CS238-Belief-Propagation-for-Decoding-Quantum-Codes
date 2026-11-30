@@ -49,7 +49,9 @@ def bp_llr_messages(
 
         # Leave-one-out row products via prefix * suffix (exact even when an entry is 0).
         prefix = np.concatenate((ones_col, np.cumprod(tanh_half[:, :-1], axis=1)), axis=1)
-        suffix = np.concatenate((np.cumprod(tanh_half[:, :0:-1], axis=1)[:, ::-1], ones_col), axis=1)
+        suffix = np.concatenate(
+            (np.cumprod(tanh_half[:, :0:-1], axis=1)[:, ::-1], ones_col), axis=1
+        )
 
         product = np.clip(prefix * suffix, -_TANH_LIMIT, _TANH_LIMIT)
         check_to_qubit = np.where(h, check_sign[:, None] * 2.0 * np.arctanh(product), 0.0)

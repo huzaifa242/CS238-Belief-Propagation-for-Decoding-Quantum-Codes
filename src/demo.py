@@ -1,4 +1,4 @@
-"""Minimal demonstration (real-time & fast batch modes).
+"""End-to-end demonstration of all Steane decoders in fast and real-time modes.
 
 Run from project directory:
     python3 -m src.demo
@@ -8,22 +8,12 @@ import time
 
 import numpy as np
 
-from src.clients.base_decoder import BaseDecoder
-from src.clients.quantum_client import QuantumClient
+from src.decoders.bp import BPDecoder
+from src.decoders.oracle_ml import OracleMLDecoder
+from src.decoders.pomdp_exact import ExactSteanePOMDPDecoder
+from src.decoders.sequential_bp import SequentialBPDecoder
 from src.models.params import Params
 from src.simulator.runner import run_episode
-
-
-class SingleBitLookupDecoder(BaseDecoder):
-    """Minimal example decoder using ONLY the public `QuantumClient` API."""
-
-    def __init__(self, delay_ms: float = 0.0) -> None:
-        self.delay_ms = delay_ms
-
-    def decode(self, syndrome: np.ndarray, client: QuantumClient) -> np.ndarray:
-        if self.delay_ms > 0.0:
-            time.sleep(self.delay_ms / 1000.0)
-        return client.code.min_weight_recovery(syndrome)
 
 
 def _bits(arr: np.ndarray) -> str:
@@ -31,7 +21,8 @@ def _bits(arr: np.ndarray) -> str:
 
 
 def main() -> None:
-    params = Params(
+    # 1. Autonomous real-time background clock with NO decoder attached
+    rt_params = Params(
         p_low=0.005,
         p_high=0.15,
         q_switch=0.03,
@@ -39,10 +30,8 @@ def main() -> None:
         horizon=10,
         seed=7,
     )
-
-    # 1. Autonomous real-time background clock with NO decoder attached
     print("=== 1. Isolated Real-Time Hardware (15 ms background clock, no decoder) ===")
-    unattended = run_episode(params, decoder=None, tick_ms=15.0)
+    unattended = run_episode(rt_params, decoder=None, tick_ms=15.0)
     print(
         f"{'Cycle':>5} | {'ms':>6} | {'Regimes':>7} | {'Zap':>7} | {'e_end':>7} |"
         f" {'Syndrome':>8} | {'Safe?'}"
@@ -55,50 +44,30 @@ def main() -> None:
             f" {'NO' if lg.corrupted else 'YES'}"
         )
 
-    # 2. Fast vs. Slow decoder against a 10 ms real-time clock
-    print("\n=== 2. Real-Time Latency Check (10 ms clock, 25 cycles x 5 runs) ===")
-    rt_fast = [
-        run_episode(
-            Params(p_low=0.005, init_high_prob=0.35, horizon=25, seed=100 + k),
-            SingleBitLookupDecoder(),
-            tick_ms=10.0,
-        )
-        for k in range(5)
-    ]
-    rt_slow = [
-        run_episode(
-            Params(p_low=0.005, init_high_prob=0.35, horizon=25, seed=100 + k),
-            SingleBitLookupDecoder(delay_ms=28.0),
-            tick_ms=10.0,
-        )
-        for k in range(5)
-    ]
-    print(
-        "Fast Decoder (0 ms delay)  -> Missed:"
-        f" {np.mean([r.missed_cycles for r in rt_fast]):4.1f}, Late:"
-        f" {np.mean([r.late_actions for r in rt_fast]):4.1f}, Readout Lifetime:"
-        f" {np.mean([r.readout_lifetime for r in rt_fast]):5.2f}/25"
+    # 2. Side-by-side comparison of all implemented decoders on persistent noise
+    print("\n=== 2. Decoder Comparison (50 episodes x 200 cycles, persistent noise) ===")
+    bench_cfg = dict(
+        p_low=0.002, p_high=0.25, q_switch=0.002, init_high_prob=0.20, horizon=200
     )
-    print(
-        "Slow Decoder (28 ms delay) -> Missed:"
-        f" {np.mean([r.missed_cycles for r in rt_slow]):4.1f}, Late:"
-        f" {np.mean([r.late_actions for r in rt_slow]):4.1f}, Readout Lifetime:"
-        f" {np.mean([r.readout_lifetime for r in rt_slow]):5.2f}/25"
-    )
-
-    # 3. Same decoder running in fast deterministic mode (no sleep overhead)
-    t0 = time.perf_counter()
-    batch = [
-        run_episode(Params(horizon=100, seed=k), SingleBitLookupDecoder(), tick_ms=None)
-        for k in range(200)
+    lineup = [
+        ("One-Shot BP (Min-Weight)", lambda: BPDecoder(fallback="min_weight"), False),
+        ("Sequential BP (Min-Weight)", lambda: SequentialBPDecoder(fallback="min_weight"), False),
+        ("Sequential BP + OSD-0", lambda: SequentialBPDecoder(fallback="osd0"), False),
+        ("Exact 128-State POMDP", ExactSteanePOMDPDecoder, False),
+        ("Oracle ML (Upper Bound)", OracleMLDecoder, True),
     ]
-    dt_ms = (time.perf_counter() - t0) * 1000.0
-    print(
-        f"\n=== 3. Fast Batch Mode (200 episodes x 100 cycles ran in {dt_ms:.0f}"
-        " ms) ===\nMean POMDP Lifetime:"
-        f" {np.mean([r.lifetime for r in batch]):.2f} cycles | Mean Reward:"
-        f" {np.mean([r.total_reward for r in batch]):.2f}"
-    )
+    print(f"{'Decoder':28s} | {'Mean Lifetime':>14s} | {'Mean Reward':>12s} | {'Time (s)':>8s}")
+    print("-" * 72)
+    for label, factory, use_oracle in lineup:
+        t0 = time.perf_counter()
+        results = [
+            run_episode(Params(**bench_cfg, seed=k), factory(), use_oracle=use_oracle)
+            for k in range(50)
+        ]
+        dt = time.perf_counter() - t0
+        mean_life = float(np.mean([r.lifetime for r in results]))
+        mean_rew = float(np.mean([r.total_reward for r in results]))
+        print(f"{label:28s} | {mean_life:10.2f}/200 | {mean_rew:12.2f} | {dt:8.2f}")
 
 
 if __name__ == "__main__":
