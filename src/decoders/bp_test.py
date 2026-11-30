@@ -125,6 +125,28 @@ class TestBPDecoder(unittest.TestCase):
         np.testing.assert_array_equal(quiet, _flips(7))
         np.testing.assert_array_equal(noisy_pair.decode(syndrome, client), _flips(3, 4))
 
+    def test_osd0_fallback_always_matches_syndrome_and_tracks_fallback_count(self) -> None:
+        client = _client()
+        for prior in (0.01, 0.1, 0.3, 0.45):
+            decoder = BPDecoder(prior=prior, fallback="osd0")
+            decoder.reset(client)
+            for syndrome in ALL_SYNDROMES:
+                action = decoder.decode(syndrome, client)
+                np.testing.assert_array_equal(CODE.syndrome(action), syndrome)
+        self.assertGreater(decoder.fallback_count, 0)
+
+    def test_raw_bp_without_fallback_can_leave_syndrome_mismatch(self) -> None:
+        client = _client()
+        decoder = BPDecoder(prior=0.067, fallback="none")
+        mismatches = sum(
+            not np.array_equal(CODE.syndrome(decoder.decode(s, client)), s) for s in ALL_SYNDROMES
+        )
+        self.assertGreater(mismatches, 0)
+
+    def test_invalid_fallback_mode_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            BPDecoder(fallback="invalid")  # type: ignore[arg-type]
+
 
 if __name__ == "__main__":
     unittest.main()

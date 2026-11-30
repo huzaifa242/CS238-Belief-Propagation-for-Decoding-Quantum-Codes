@@ -18,6 +18,7 @@ class SequentialBPDecoder(BPDecoder):
     """
 
     def reset(self, client: QuantumClient) -> None:
+        super().reset(client)
         self.high = np.full(client.code.num_qubits, client.params.init_high_prob, dtype=float)
         self.seen = 0  # Number of past syndromes already folded into `high`.
         self._cached_index: int = -1
