@@ -76,6 +76,13 @@ class TestBPMarginals(unittest.TestCase):
         )
         self.assertGreater(gap, 0.1)
 
+    def test_extreme_priors_produce_finite_marginals(self) -> None:
+        priors = np.array([1e-12, 0.499, 1e-12, 0.499, 1e-12, 0.0, 0.2])
+        for syn in ALL_SYNDROMES:
+            marginals = bp_marginals(syn, priors)
+            self.assertTrue(np.all(np.isfinite(marginals)))
+            self.assertTrue(np.all((marginals >= 0.0) & (marginals <= 1.0)))
+
 
 class TestBPDecoder(unittest.TestCase):
     def test_correction_always_matches_the_syndrome(self) -> None:

@@ -112,6 +112,23 @@ class TestSequentialBPDecoder(unittest.TestCase):
 
         self.assertGreater(mean_lifetime(SequentialBPDecoder), mean_lifetime(BPDecoder))
 
+    def test_cached_decode_matches_uncached_priors(self) -> None:
+        history = [QUBIT_7, QUIET, QUBIT_7, np.array([1, 1, 0], dtype=np.int8), QUIET]
+        client = _FixedHistoryClient(PARAMS, [])
+        decoder = SequentialBPDecoder()
+        decoder.reset(client)
+        for t in range(1, len(history) + 1):
+            client.history = history[:t]
+            decoder.decode(history[t - 1], client)
+            np.testing.assert_allclose(decoder.high, _high_after(history[: t - 1]), atol=1e-12)
+
+    def test_extreme_noise_levels_produce_no_nans(self) -> None:
+        extreme = Params(p_low=0.0, p_high=0.49, q_switch=0.01, init_high_prob=0.2, horizon=40)
+        decoder = SequentialBPDecoder()
+        result = run_episode(extreme, decoder)
+        self.assertEqual(len(result.logs), 40)
+        self.assertTrue(np.all(np.isfinite(decoder.high)))
+
 
 if __name__ == "__main__":
     unittest.main()
