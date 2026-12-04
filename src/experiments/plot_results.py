@@ -19,7 +19,7 @@ import numpy as np
 # Colorblind-safe Okabe-Ito palette and consistent display labels across all plots.
 DECODER_STYLE: dict[str, tuple[str, str, str]] = {
     "raw_bp": ("Raw BP (no fallback)", "#999999", ":"),
-    "oneshot_bp": ("One-Shot BP (fixed prior)", "#E69F00", "--"),
+    "oneshot_bp": ("One-Shot BP + Min-Weight", "#E69F00", "--"),
     "seq_bp_min_weight": ("Sequential BP + Min-Weight", "#56B4E9", "-."),
     "seq_bp_osd0": ("Sequential BP + OSD-0", "#0072B2", "-"),
     "exact_pomdp": ("Exact 128-State POMDP", "#009E73", "--"),
@@ -250,8 +250,8 @@ def plot_exp4_contrast_ablations(data: dict[str, Any], out_dir: Path, formats: l
     ax_c = axes[2]
     ms = data["misspecification"]
     for key, lbl, color in [
-        ("p_high_scale", "Misspecified p_high", "#0072B2"),
-        ("q_switch_scale", "Misspecified q_switch", "#D55E00"),
+        ("p_high_scale", r"Misspecified $p_{\mathrm{high}}$", "#0072B2"),
+        ("q_switch_scale", r"Misspecified $q$", "#D55E00"),
     ]:
         pts = ms[key]
         xs = [pt["scale"] for pt in pts]
@@ -263,8 +263,13 @@ def plot_exp4_contrast_ablations(data: dict[str, Any], out_dir: Path, formats: l
     ax_c.set_ylabel("Mean Logical Lifetime (cycles)")
     ax_c.set_title("(c) Parameter Misspecification")
     ax_c.grid(alpha=0.25)
-    ax_c.legend(fontsize=8, loc="best")
-
+    ax_c.legend(
+        fontsize=8,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.22),
+        ncol=2,
+        frameon=True,
+    )
     fig.tight_layout()
     _save(fig, out_dir, "fig4_contrast_and_ablations", formats)
     plt.close(fig)
@@ -273,17 +278,26 @@ def plot_exp4_contrast_ablations(data: dict[str, Any], out_dir: Path, formats: l
 def plot_exp5_realtime_latency(data: dict[str, Any], out_dir: Path, formats: list[str]) -> None:
     """Figure 5: Per-cycle compute latency and real-time missed-deadline degradation."""
     plt = _import_plt()
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 3.8))
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 3.9))
 
     # Panel A: Synchronous ms/cycle compute cost
     ax_a = axes[0]
     comp = data["compute_ms_per_cycle"]
-    names = list(comp.keys())
-    vals = [comp[k] for k in names]
-    ax_a.bar(names, vals, color=["#E69F00", "#0072B2", "#009E73", "#000000"][: len(names)])
+    display_names = {
+        "oneshot_bp": "One-Shot BP",
+        "seq_bp_osd0": "Sequential BP + OSD-0",
+        "exact_pomdp": "Exact 128-State POMDP",
+        "oracle_ml": "Oracle ML",
+    }
+    keys = list(comp.keys())
+    x_pos = np.arange(len(keys))
+    labels = [display_names.get(k, k) for k in keys]
+    vals = [comp[k] for k in keys]
+    ax_a.bar(x_pos, vals, color=["#E69F00", "#0072B2", "#009E73", "#000000"][: len(keys)])
+    ax_a.set_xticks(x_pos)
+    ax_a.set_xticklabels(labels, rotation=18, ha="right")
     ax_a.set_ylabel("Compute Time (ms / cycle)")
     ax_a.set_title("(a) Per-Cycle Decoder Runtime (n = 7)")
-    ax_a.tick_params(axis="x", rotation=20)
     ax_a.grid(axis="y", alpha=0.25)
 
     # Panel B: Real-time readout lifetime vs. hardware clock tick_ms
@@ -306,7 +320,12 @@ def plot_exp5_realtime_latency(data: dict[str, Any], out_dir: Path, formats: lis
     ax_b.set_ylabel("Mean Readout Lifetime (cycles)")
     ax_b.set_title("(b) Real-Time Clock Survival vs. Latency")
     ax_b.grid(alpha=0.25)
-    ax_b.legend(fontsize=7.5, loc="best")
+    ax_b.legend(
+        fontsize=8,
+        loc="center left",
+        bbox_to_anchor=(1.02, 0.5),
+        frameon=True,
+    )
 
     fig.tight_layout()
     _save(fig, out_dir, "fig5_realtime_latency", formats)
